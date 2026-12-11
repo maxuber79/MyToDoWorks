@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es" data-theme="monokai">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#272822">
+  <script>try{var t=localStorage.getItem("mtdw-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"monokai");document.documentElement.dataset.theme=t}catch(e){}</script>
+  <title>MyToDoWorks</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Login -->
+<main id="login" class="login hidden">
+  <form id="loginForm" class="login-card">
+    <div class="brand"><i class="bi bi-bell-fill"></i><span>MyTo<b>Do</b>Works</span></div>
+    <p>Que nada se te olvide.</p>
+    <label>Correo<input id="email" type="email" autocomplete="email" required></label>
+    <label>Contraseña<input id="password" type="password" autocomplete="current-password" minlength="6" required></label>
+    <div class="login-actions">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-box-arrow-in-right"></i> Entrar</button>
+      <button class="btn" type="button" id="signup">Crear cuenta</button>
+    </div>
+    <div id="loginMsg" class="msg"></div>
+    <div class="theme-switch" role="radiogroup" aria-label="Cambiar tema">
+  <button class="theme-btn" data-theme="monokai" type="button" role="radio" aria-checked="false" title="Tema Monokai"><i class="bi bi-moon-stars-fill"></i><span>Monokai</span></button>
+  <button class="theme-btn" data-theme="amber" type="button" role="radio" aria-checked="false" title="Tema Ámbar"><i class="bi bi-sunset-fill"></i><span>Ámbar</span></button>
+  <button class="theme-btn" data-theme="light" type="button" role="radio" aria-checked="false" title="Tema Claro"><i class="bi bi-sun-fill"></i><span>Claro</span></button>
+</div>
+  </form>
+</main>
+
+<!-- App -->
+<div id="app" class="wrap hidden">
+  <header class="topbar">
+    <div class="brand"><i class="bi bi-bell-fill"></i><span>MyTo<b>Do</b>Works</span></div>
+    <div class="user">
+      <div class="theme-switch" role="radiogroup" aria-label="Cambiar tema">
+  <button class="theme-btn" data-theme="monokai" type="button" role="radio" aria-checked="false" title="Tema Monokai"><i class="bi bi-moon-stars-fill"></i><span>Monokai</span></button>
+  <button class="theme-btn" data-theme="amber" type="button" role="radio" aria-checked="false" title="Tema Ámbar"><i class="bi bi-sunset-fill"></i><span>Ámbar</span></button>
+  <button class="theme-btn" data-theme="light" type="button" role="radio" aria-checked="false" title="Tema Claro"><i class="bi bi-sun-fill"></i><span>Claro</span></button>
+</div>
+      <span id="userEmail"></span>
+      <button class="btn icon-btn" id="logout" title="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat warn"><small><i class="bi bi-exclamation-triangle"></i> Atrasadas</small><strong id="sLate">0</strong></div>
+    <div class="stat today"><small><i class="bi bi-calendar-check"></i> Hoy</small><strong id="sToday">0</strong></div>
+    <div class="stat week"><small><i class="bi bi-calendar-week"></i> 7 días</small><strong id="sWeek">0</strong></div>
+  </section>
+
+  <nav class="tabs" id="filters">
+    <button data-f="today" class="active">Hoy</button>
+    <button data-f="week">Semana</button>
+    <button data-f="year">Año</button>
+    <button data-f="all">Todas</button>
+  </nav>
+
+  <section id="list"></section>
+
+  <button class="btn btn-primary fab" id="newBtn"><i class="bi bi-plus-lg"></i> Nueva tarea</button>
+</div>
+
+<!-- Formulario de tarea -->
+<dialog id="dlg">
+  <form id="taskForm" method="dialog">
+    <div class="dlg-head">
+      <span id="dlgTitle">Nueva tarea</span>
+      <button class="btn icon-btn" type="button" id="dlgClose" title="Cerrar"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="dlg-body">
+      <label>Título<input id="title" required maxlength="160" placeholder="¿Qué tienes que hacer?"></label>
+      <div class="row">
+        <label>Vence<input id="due" type="datetime-local" required></label>
+        <label>Se repite
+          <select id="recurrence">
+            <option value="none">No se repite</option>
+            <option value="daily">Cada día</option>
+            <option value="weekly">Cada semana</option>
+            <option value="yearly">Cada año</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label>Prioridad
+          <select id="priority">
+            <option value="1">Alta</option>
+            <option value="2" selected>Media</option>
+            <option value="3">Baja</option>
+          </select>
+        </label>
+        <label>Avisarme
+          <select id="remind">
+            <option value="0">Al vencer</option>
+            <option value="15">15 min antes</option>
+            <option value="60" selected>1 hora antes</option>
+            <option value="180">3 horas antes</option>
+            <option value="1440">1 día antes</option>
+          </select>
+        </label>
+      </div>
+      <label>Notas<textarea id="notes" placeholder="Opcional"></textarea></label>
+      <div class="dlg-foot">
+        <button class="btn btn-ghost" type="button" id="cancel">Cancelar</button>
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

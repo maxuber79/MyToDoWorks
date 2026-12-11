@@ -1,0 +1,256 @@
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
+
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id);
+
+let tasks = [];
+let filter = "today";
+let editingId = null;
+
+const REC = { none: "", daily: "Cada día", weekly: "Cada semana", yearly: "Cada año" };
+const DAY = 86_400_000;
+
+// ---------- utilidades ----------
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text; // textContent evita inyección HTML
+  return e;
+}
+const icon = (name) => el("i", `bi bi-${name}`);
+
+function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+
+function nextDue(iso, rec) {
+  const d = new Date(iso);
+  if (rec === "daily") d.setDate(d.getDate() + 1);
+  if (rec === "weekly") d.setDate(d.getDate() + 7);
+  if (rec === "yearly") d.setFullYear(d.getFullYear() + 1);
+  return d.toISOString();
+}
+
+function toLocalInput(iso) {
+  const d = new Date(iso);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+
+function fmtTime(d) { return d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }); }
+
+function dayLabel(d) {
+  const diff = Math.round((startOfDay(d) - startOfDay(new Date())) / DAY);
+  if (diff === 0) return "Hoy";
+  if (diff === 1) return "Mañana";
+  return d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" });
+}
+
+function remindText(mins) {
+  const m = (mins && mins[0]) ?? 0;
+  if (!m) return "Al vencer";
+  if (m < 60) return `${m} min antes`;
+  if (m < 1440) return `${m / 60} h antes`;
+  return `${m / 1440} d antes`;
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+}
+
+// ---------- datos ----------
+async function load() {
+  const { data, error } = await sb.from("tasks").select("*").eq("done", false).order("due_at").limit(500);
+  if (error) return toast(error.message);
+  tasks = data;
+  render();
+}
+
+function render() {
+  const now = new Date();
+  const today0 = startOfDay(now);
+  const weekEnd = new Date(today0.getTime() + 7 * DAY);
+  const late = tasks.filter((t) => new Date(t.due_at) < today0);
+
+  $("sLate").textContent = late.length;
+  $("sToday").textContent = tasks.filter((t) => { const d = new Date(t.due_at); return d >= today0 && d < new Date(today0.getTime() + DAY); }).length;
+  $("sWeek").textContent = tasks.filter((t) => { const d = new Date(t.due_at); return d >= today0 && d < weekEnd; }).length;
+
+  const limit = { today: today0.getTime() + DAY, week: weekEnd.getTime(), year: new Date(today0).setFullYear(today0.getFullYear() + 1), all: Infinity }[filter];
+  const visible = tasks.filter((t) => new Date(t.due_at).getTime() < limit);
+
+  const list = $("list");
+  list.replaceChildren();
+  if (!visible.length) {
+    const e = el("div", "empty");
+    e.append(icon("check2-circle"), el("div", null, "Nada pendiente. ¡Buen trabajo!"));
+    list.append(e);
+    return;
+  }
+
+  // Agrupar: atrasadas primero, luego por día
+  const groups = new Map();
+  for (const t of visible) {
+    const d = new Date(t.due_at);
+    const key = d < today0 ? "Atrasadas" : dayLabel(d);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(t);
+  }
+  for (const [name, items] of groups) {
+    const gt = el("div", "group-title" + (name === "Atrasadas" ? " overdue" : name === "Hoy" ? " today" : ""));
+    gt.append(icon(name === "Atrasadas" ? "exclamation-triangle" : "calendar-event"), document.createTextNode(name));
+    list.append(gt);
+    items.forEach((t) => list.append(card(t, now)));
+  }
+}
+
+function card(t, now) {
+  const due = new Date(t.due_at);
+  const isLate = due < now;
+  const row = el("article", `task p${t.priority}`);
+
+  const check = el("button", "check");
+  check.title = "Completar";
+  check.append(icon("check-lg"));
+  check.onclick = () => complete(t, row);
+
+  const body = el("div", "task-body");
+  body.append(el("div", "task-title", t.title));
+  if (t.notes) body.append(el("div", "task-notes", t.notes));
+  const meta = el("div", "meta");
+  const when = el("span", isLate ? "late" : "");
+  when.append(icon("clock"), document.createTextNode(`${fmtTime(due)}${isLate ? " · vencida" : ""}`));
+  meta.append(when);
+  if (t.recurrence !== "none") { const r = el("span", "rec"); r.append(icon("arrow-repeat"), document.createTextNode(REC[t.recurrence])); meta.append(r); }
+  const b = el("span", "bell"); b.append(icon("bell"), document.createTextNode(remindText(t.remind_before_min))); meta.append(b);
+  body.append(meta);
+  body.onclick = () => openForm(t);
+
+  const actions = el("div", "actions");
+  const edit = el("button", "btn icon-btn"); edit.title = "Editar"; edit.append(icon("pencil")); edit.onclick = () => openForm(t);
+  const del = el("button", "btn icon-btn danger"); del.title = "Eliminar"; del.append(icon("trash3"));
+  del.onclick = () => remove(t);
+  actions.append(edit, del);
+
+  row.append(check, body, actions);
+  return row;
+}
+
+async function complete(t, row) {
+  row.classList.add("leaving");
+  const patch = t.recurrence === "none"
+    ? { done: true }
+    : { due_at: nextDue(t.due_at, t.recurrence), last_notified_at: null };
+  const { error } = await sb.from("tasks").update(patch).eq("id", t.id);
+  if (error) { row.classList.remove("leaving"); return toast(error.message); }
+  toast(t.recurrence === "none" ? "Tarea completada" : "Completada · reprogramada");
+  setTimeout(load, 220);
+}
+
+async function remove(t) {
+  if (!confirm(`¿Eliminar «${t.title}»?`)) return;
+  const { error } = await sb.from("tasks").delete().eq("id", t.id);
+  if (error) return toast(error.message);
+  toast("Tarea eliminada");
+  load();
+}
+
+// ---------- formulario ----------
+function openForm(t) {
+  editingId = t?.id ?? null;
+  $("dlgTitle").textContent = t ? "Editar tarea" : "Nueva tarea";
+  $("title").value = t?.title ?? "";
+  $("notes").value = t?.notes ?? "";
+  $("recurrence").value = t?.recurrence ?? "none";
+  $("priority").value = t?.priority ?? 2;
+  $("remind").value = String((t?.remind_before_min ?? [60])[0] ?? 60);
+  if (t) {
+    $("due").value = toLocalInput(t.due_at);
+  } else {
+    const d = new Date(Date.now() + 3_600_000); d.setMinutes(0, 0, 0);
+    $("due").value = toLocalInput(d);
+  }
+  $("dlg").showModal();
+  $("title").focus();
+}
+
+$("newBtn").onclick = () => openForm(null);
+$("dlgClose").onclick = $("cancel").onclick = () => $("dlg").close();
+
+$("taskForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const row = {
+    title: $("title").value.trim(),
+    notes: $("notes").value.trim() || null,
+    due_at: new Date($("due").value).toISOString(),
+    recurrence: $("recurrence").value,
+    priority: +$("priority").value,
+    remind_before_min: [+$("remind").value],
+    last_notified_at: null, // si cambia la fecha, vuelve a avisar
+  };
+  const q = editingId ? sb.from("tasks").update(row).eq("id", editingId) : sb.from("tasks").insert(row);
+  const { error } = await q;
+  if (error) return toast(error.message);
+  $("dlg").close();
+  toast(editingId ? "Cambios guardados" : "Tarea creada");
+  load();
+};
+
+// ---------- filtros ----------
+$("filters").onclick = (e) => {
+  const f = e.target.dataset.f;
+  if (!f) return;
+  filter = f;
+  document.querySelectorAll("#filters button").forEach((b) => b.classList.toggle("active", b.dataset.f === f));
+  render();
+};
+
+// ---------- tema ----------
+const THEME_COLOR = { monokai: "#272822", amber: "#1c1814", light: "#f1f5f9" };
+function applyTheme(theme, save) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll(".theme-btn").forEach((b) => {
+    const on = b.dataset.theme === theme;
+    b.classList.toggle("is-active", on);
+    b.setAttribute("aria-checked", on);
+  });
+  document.querySelector('meta[name="theme-color"]').content = THEME_COLOR[theme];
+  if (save) { try { localStorage.setItem("mtdw-theme", theme); } catch {} }
+}
+document.querySelectorAll(".theme-btn").forEach((b) => (b.onclick = () => applyTheme(b.dataset.theme, true)));
+applyTheme(document.documentElement.dataset.theme, false);
+
+// ---------- sesión ----------
+function show(session) {
+  $("login").classList.toggle("hidden", !!session);
+  $("app").classList.toggle("hidden", !session);
+  if (session) { $("userEmail").textContent = session.user.email; load(); }
+}
+
+$("loginForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const { error } = await sb.auth.signInWithPassword({ email: $("email").value, password: $("password").value });
+  const m = $("loginMsg");
+  m.className = "msg";
+  m.textContent = error ? error.message : "";
+};
+$("signup").onclick = async () => {
+  const { error } = await sb.auth.signUp({ email: $("email").value, password: $("password").value });
+  const m = $("loginMsg");
+  m.className = "msg" + (error ? "" : " ok");
+  m.textContent = error ? error.message : "Revisa tu correo para confirmar la cuenta.";
+};
+$("logout").onclick = () => sb.auth.signOut();
+
+sb.auth.onAuthStateChange((_e, session) => show(session));
+sb.auth.getSession().then(({ data }) => show(data.session));
+
+// Refresco automático: cada minuto y al volver a la pestaña
+setInterval(() => { if (!$("app").classList.contains("hidden") && !$("dlg").open) load(); }, 60_000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !$("app").classList.contains("hidden")) load();
+});
