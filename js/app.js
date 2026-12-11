@@ -111,7 +111,9 @@ function render() {
 function card(t, now) {
   const due = new Date(t.due_at);
   const isLate = due < now;
-  const row = el("article", `task p${t.priority}`);
+  // Estado de la tarjeta: alert (vencida), warning (vence en <24 h), info (más adelante)
+  const status = isLate ? "alert" : due - now <= DAY ? "warning" : "info";
+  const row = el("article", `task s-${status}`);
 
   const check = el("button", "check");
   check.title = "Completar";
@@ -126,6 +128,7 @@ function card(t, now) {
   when.append(icon("clock"), document.createTextNode(`${fmtTime(due)}${isLate ? " · vencida" : ""}`));
   meta.append(when);
   if (t.recurrence !== "none") { const r = el("span", "rec"); r.append(icon("arrow-repeat"), document.createTextNode(REC[t.recurrence])); meta.append(r); }
+  const pr = el("span", `prio p${t.priority}`); pr.append(icon("flag-fill"), document.createTextNode({ 1: "Alta", 2: "Media", 3: "Baja" }[t.priority])); meta.append(pr);
   const b = el("span", "bell"); b.append(icon("bell"), document.createTextNode(remindText(t.remind_before_min))); meta.append(b);
   body.append(meta);
   body.onclick = () => openForm(t);
@@ -141,7 +144,8 @@ function card(t, now) {
 }
 
 async function complete(t, row) {
-  row.classList.add("leaving");
+  row.classList.remove("s-alert", "s-warning", "s-info");
+  row.classList.add("s-success", "leaving");
   const patch = t.recurrence === "none"
     ? { done: true }
     : { due_at: nextDue(t.due_at, t.recurrence), last_notified_at: null };

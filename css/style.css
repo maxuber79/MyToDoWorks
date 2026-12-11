@@ -135,7 +135,11 @@ button { cursor: pointer; }
 
 .task { box-shadow: var(--card-shadow); display: flex; align-items: flex-start; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--p, var(--muted)); border-radius: var(--radius); padding: 12px 10px 12px 12px; margin-bottom: 8px; transition: .2s; }
 .task:hover { box-shadow: var(--card-shadow-hover); background: var(--surface-2); transform: translateY(-1px); }
-.task.p1 { --p: var(--red); } .task.p2 { --p: var(--orange); } .task.p3 { --p: var(--blue); }
+/* Estado de la tarjeta (borde izquierdo) */
+.task.s-alert { --p: var(--red); }
+.task.s-warning { --p: var(--orange); }
+.task.s-info { --p: var(--blue); }
+.task.s-success { --p: var(--green); }
 .task.leaving { opacity: 0; transform: translateX(24px); }
 .check { flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--muted); background: transparent; display: grid; place-items: center; color: transparent; padding: 0; transition: .15s; }
 .check:hover { border-color: var(--green); color: var(--green); }
@@ -147,6 +151,7 @@ button { cursor: pointer; }
 .meta .late { color: var(--red); font-weight: 600; }
 .meta .rec { color: var(--purple); }
 .meta .bell { color: var(--orange); }
+.meta .prio.p1 { color: var(--red); } .meta .prio.p2 { color: var(--orange); } .meta .prio.p3 { color: var(--blue); }
 .actions { display: flex; flex: none; }
 
 .empty { text-align: center; padding: 56px 16px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); }
@@ -194,3 +199,10 @@ textarea { resize: vertical; min-height: 64px; }
 .login .theme-switch { justify-self: center; }
 @media (max-width: 560px) { .theme-btn span { display: none; } .theme-btn { padding: 6px 9px; } }
 @media (max-width: 700px) { #userEmail { display: none; } }
+
+/* Tema claro: tarjetas de resumen en azul marino con texto legible */
+[data-theme="light"] .stat { background: #14213d; border-color: #14213d; }
+[data-theme="light"] .stat small { color: #c9d3e6; }
+[data-theme="light"] .stat.warn strong { color: #ff8fa8; }
+[data-theme="light"] .stat.today strong { color: #fca311; }
+[data-theme="light"] .stat.week strong { color: #8fd3ff; }
