@@ -47,28 +47,30 @@
   color-scheme: dark;
 }
 [data-theme="light"] {
-  --bg: #f1f5f9;
-  --glow: #ffffff;
+  --bg: #e5e5e5;
+  --glow: #f4f4f4;
   --surface: #ffffff;
-  --surface-2: #eef2f7;
-  --surface-3: #e2e8f0;
-  --line: #dbe2ea;
-  --text: #0f172a;
-  --muted: #64748b;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-rgb: 79, 70, 229;
-  --accent-ink: #ffffff;
-  --orange: #c2410c;
-  --red: #dc2626;
+  --surface-2: #f0f0f0;
+  --surface-3: #dcdcdc;
+  --line: #d0d0d0;
+  --text: #14213d;
+  --muted: #5b6478;
+  --accent: #fca311;
+  --accent-hover: #e8920a;
+  --accent-rgb: 252, 163, 17;
+  --accent-ink: #14213d;
+  --accent-text: #a86400;
+  --orange: #b45309;
+  --red: #c62a52;
   --green: #15803d;
-  --blue: #0369a1;
-  --purple: #7c3aed;
-  --backdrop: rgba(15, 23, 42, .45);
-  --shadow-lg: 0 30px 80px rgba(15, 23, 42, .22);
+  --blue: #1e5aa8;
+  --purple: #6d4bd1;
+  --backdrop: rgba(20, 33, 61, .5);
+  --shadow-lg: 0 30px 80px rgba(20, 33, 61, .25);
   color-scheme: light;
 }
 :root {
+  --accent-text: var(--accent);
   --radius: 14px;
   --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
 }
@@ -89,8 +91,8 @@ button { cursor: pointer; }
 /* Encabezado */
 .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-weight: 700; font-size: 18px; letter-spacing: -.3px; }
-.brand i { color: var(--accent); font-size: 22px; }
-.brand b { color: var(--accent); }
+.brand i { color: var(--accent-text); font-size: 22px; }
+.brand b { color: var(--accent-text); }
 .user { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
 
 /* Botones */
@@ -109,7 +111,7 @@ button { cursor: pointer; }
 .stat small { color: var(--muted); display: flex; align-items: center; gap: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
 .stat strong { font-family: var(--mono); font-size: 28px; line-height: 1.2; }
 .stat.warn strong { color: var(--red); }
-.stat.today strong { color: var(--accent); }
+.stat.today strong { color: var(--accent-text); }
 .stat.week strong { color: var(--blue); }
 
 /* Filtros */
@@ -121,7 +123,7 @@ button { cursor: pointer; }
 /* Lista */
 .group-title { display: flex; align-items: center; gap: 8px; margin: 22px 4px 8px; font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .group-title.overdue { color: var(--red); }
-.group-title.today { color: var(--accent); }
+.group-title.today { color: var(--accent-text); }
 .group-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
 .task { display: flex; align-items: flex-start; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--p, var(--muted)); border-radius: var(--radius); padding: 12px 10px 12px 12px; margin-bottom: 8px; transition: .2s; }

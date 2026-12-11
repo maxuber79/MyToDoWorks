@@ -210,7 +210,7 @@ $("filters").onclick = (e) => {
 };
 
 // ---------- tema ----------
-const THEME_COLOR = { monokai: "#272822", amber: "#1c1814", light: "#f1f5f9" };
+const THEME_COLOR = { monokai: "#272822", amber: "#1c1814", light: "#e5e5e5" };
 function applyTheme(theme, save) {
   document.documentElement.dataset.theme = theme;
   document.querySelectorAll(".theme-btn").forEach((b) => {
