@@ -47,7 +47,8 @@ Pendiente para cerrar el MVP 1 con seguridad:
 - [x] **Cerrar el registro público** (Supabase → Authentication → Providers → Email → *Allow new users to sign up*). Hoy cualquiera con la URL puede crear una cuenta.
 - [x] Configurar el **Site URL** y las Redirect URLs de Supabase con la URL de GitHub Pages.
 - [x] Flujo de **recuperar contraseña** (enlace en el login y «Cambiar contraseña» en Ajustes).
-- [ ] Clave de Resend con permiso solo de envío.
+- [x] Clave de Resend con permiso solo de envío (falta borrar la antigua en Resend).
+- [x] Repeticiones: cada día, semana, año, **lunes a viernes** y **días personalizados**. Las tareas repetidas pasan solas a la siguiente fecha después del aviso de vencimiento.
 - [x] Chequeo semanal contra la pausa del proyecto gratis (`keepalive.yml`) y exportación de tareas en Ajustes.
 - [ ] Guardar en un gestor de contraseñas la clave de la base de datos y los secretos de `.env.local`.
 

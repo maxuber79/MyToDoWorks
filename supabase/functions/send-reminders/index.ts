@@ -35,6 +35,40 @@ async function sendPush(userId: string, payload: unknown): Promise<boolean> {
   return ok;
 }
 
+const TZ = "America/Santiago";
+
+// Hora de pared en Santiago para un instante, expresada como "UTC falso"
+function wallMs(ms: number): number {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+    }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]),
+  );
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+}
+// Inverso: hora de pared (UTC falso) -> instante real
+function realMs(fake: number): number {
+  let guess = fake - (wallMs(fake) - fake);
+  guess = fake - (wallMs(guess) - guess);
+  return guess;
+}
+
+// Siguiente vencimiento posterior a "now", conservando la hora local de Chile
+function nextDue(dueIso: string, rec: string, days: number[], now: number): string {
+  const ok = rec === "weekdays" ? [1, 2, 3, 4, 5] : rec === "custom" ? days : [0, 1, 2, 3, 4, 5, 6];
+  const d = new Date(wallMs(new Date(dueIso).getTime()));
+  for (let i = 0; i < 800; i++) {
+    if (rec === "weekly") d.setUTCDate(d.getUTCDate() + 7);
+    else if (rec === "yearly") d.setUTCFullYear(d.getUTCFullYear() + 1);
+    else d.setUTCDate(d.getUTCDate() + 1);
+    const okDay = rec === "weekly" || rec === "yearly" || ok.includes(d.getUTCDay());
+    const real = realMs(d.getTime());
+    if (okDay && real > now) return new Date(real).toISOString();
+  }
+  return dueIso;
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get("x-cron-secret") !== CRON_SECRET) {
     return new Response("forbidden", { status: 403 });
@@ -85,7 +119,12 @@ Deno.serve(async (req) => {
     }
 
     if (delivered) {
-      await sb.from("tasks").update({ last_notified_at: new Date(now).toISOString() }).eq("id", t.id);
+      const patch: Record<string, unknown> = { last_notified_at: new Date(now).toISOString() };
+      // Tareas repetidas: tras avisar del vencimiento, pasan solas a la siguiente fecha
+      if (t.recurrence && t.recurrence !== "none" && due <= now) {
+        patch.due_at = nextDue(t.due_at, t.recurrence, t.recur_days ?? [], now);
+      }
+      await sb.from("tasks").update(patch).eq("id", t.id);
       sent++;
     }
   }

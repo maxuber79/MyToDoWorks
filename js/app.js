@@ -9,8 +9,20 @@ let doneTasks = [];
 let filter = "today";
 let editingId = null;
 
-const REC = { none: "", daily: "Cada día", weekly: "Cada semana", yearly: "Cada año" };
+const REC = { none: "", daily: "Cada día", weekly: "Cada semana", yearly: "Cada año", weekdays: "Lun a vie", custom: "Días elegidos" };
+const DAY_NAMES = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const DAY = 86_400_000;
+
+// Días de la semana (0 = domingo) en que cae una tarea según su repetición
+function allowedDays(rec, days) {
+  if (rec === "weekdays") return [1, 2, 3, 4, 5];
+  if (rec === "custom") return days ?? [];
+  return [0, 1, 2, 3, 4, 5, 6];
+}
+function recLabel(t) {
+  if (t.recurrence === "custom") return [...(t.recur_days ?? [])].sort().map((d) => DAY_NAMES[d]).join(", ") || REC.custom;
+  return REC[t.recurrence];
+}
 
 // ---------- utilidades ----------
 function el(tag, cls, text) {
@@ -23,11 +35,27 @@ const icon = (name) => el("i", `bi bi-${name}`);
 
 function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
 
-function nextDue(iso, rec) {
+// Siguiente vencimiento (hora local, respeta cambios de horario).
+// Para repeticiones diarias/por días avanza hasta una fecha futura válida.
+function nextDue(iso, rec, days) {
   const d = new Date(iso);
-  if (rec === "daily") d.setDate(d.getDate() + 1);
   if (rec === "weekly") d.setDate(d.getDate() + 7);
-  if (rec === "yearly") d.setFullYear(d.getFullYear() + 1);
+  else if (rec === "yearly") d.setFullYear(d.getFullYear() + 1);
+  else {
+    const ok = allowedDays(rec, days);
+    if (!ok.length) return d.toISOString();
+    do d.setDate(d.getDate() + 1); while (!ok.includes(d.getDay()) || d.getTime() <= Date.now());
+  }
+  return d.toISOString();
+}
+
+// Si la fecha inicial cae en un día no permitido, pasa al siguiente válido
+function alignDue(iso, rec, days) {
+  if (rec !== "weekdays" && rec !== "custom") return iso;
+  const ok = allowedDays(rec, days);
+  const d = new Date(iso);
+  if (!ok.length) return iso;
+  while (!ok.includes(d.getDay())) d.setDate(d.getDate() + 1);
   return d.toISOString();
 }
 
@@ -134,7 +162,7 @@ function card(t, now) {
   const when = el("span", isLate ? "late" : "");
   when.append(icon("clock"), document.createTextNode(`${fmtTime(due)}${isLate ? " · vencida" : ""}`));
   meta.append(when);
-  if (t.recurrence !== "none") { const r = el("span", "rec"); r.append(icon("arrow-repeat"), document.createTextNode(REC[t.recurrence])); meta.append(r); }
+  if (t.recurrence !== "none") { const r = el("span", "rec"); r.append(icon("arrow-repeat"), document.createTextNode(recLabel(t))); meta.append(r); }
   const pr = el("span", `prio p${t.priority}`); pr.append(icon("flag-fill"), document.createTextNode({ 1: "Alta", 2: "Media", 3: "Baja" }[t.priority])); meta.append(pr);
   const b = el("span", "bell"); b.append(icon("bell"), document.createTextNode(remindText(t.remind_before_min))); meta.append(b);
   body.append(meta);
@@ -155,7 +183,7 @@ async function complete(t, row) {
   row.classList.add("s-success", "leaving");
   const patch = t.recurrence === "none"
     ? { done: true, completed_at: new Date().toISOString() }
-    : { due_at: nextDue(t.due_at, t.recurrence), last_notified_at: null };
+    : { due_at: nextDue(t.due_at, t.recurrence, t.recur_days), last_notified_at: null };
   const { error } = await sb.from("tasks").update(patch).eq("id", t.id);
   if (error) { row.classList.remove("leaving"); return toast(error.message); }
   toast(t.recurrence === "none" ? "Tarea completada" : "Completada · reprogramada");
@@ -243,6 +271,8 @@ function openForm(t) {
   $("title").value = t?.title ?? "";
   $("notes").value = t?.notes ?? "";
   $("recurrence").value = t?.recurrence ?? "none";
+  document.querySelectorAll("#daysRow input").forEach((c) => { c.checked = (t?.recur_days ?? []).includes(+c.value); });
+  syncDays();
   $("priority").value = t?.priority ?? 2;
   $("remind").value = String((t?.remind_before_min ?? [60])[0] ?? 60);
   if (t) {
@@ -258,13 +288,20 @@ function openForm(t) {
 $("newBtn").onclick = () => openForm(null);
 $("dlgClose").onclick = $("cancel").onclick = () => $("dlg").close();
 
+function syncDays() { $("daysRow").hidden = $("recurrence").value !== "custom"; }
+$("recurrence").onchange = syncDays;
+
 $("taskForm").onsubmit = async (e) => {
   e.preventDefault();
+  const rec = $("recurrence").value;
+  const days = rec === "custom" ? [...document.querySelectorAll("#daysRow input:checked")].map((c) => +c.value) : [];
+  if (rec === "custom" && !days.length) return toast("Elige al menos un día");
   const row = {
     title: $("title").value.trim(),
     notes: $("notes").value.trim() || null,
-    due_at: new Date($("due").value).toISOString(),
-    recurrence: $("recurrence").value,
+    due_at: alignDue(new Date($("due").value).toISOString(), rec, days),
+    recurrence: rec,
+    recur_days: days,
     priority: +$("priority").value,
     remind_before_min: [+$("remind").value],
     last_notified_at: null, // si cambia la fecha, vuelve a avisar
