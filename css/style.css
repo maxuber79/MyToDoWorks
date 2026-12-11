@@ -200,9 +200,8 @@ textarea { resize: vertical; min-height: 64px; }
 @media (max-width: 560px) { .theme-btn span { display: none; } .theme-btn { padding: 6px 9px; } }
 @media (max-width: 700px) { #userEmail { display: none; } }
 
-/* Tema claro: tarjetas de resumen en azul marino con texto legible */
-[data-theme="light"] .stat { background: #14213d; border-color: #14213d; }
-[data-theme="light"] .stat small { color: #c9d3e6; }
-[data-theme="light"] .stat.warn strong { color: #ff8fa8; }
-[data-theme="light"] .stat.today strong { color: #fca311; }
-[data-theme="light"] .stat.week strong { color: #8fd3ff; }
+/* Tema claro: tarjetas de resumen blancas con borde marcado y franja de color arriba */
+[data-theme="light"] .stat { border: 1px solid #b9c6da; border-top: 4px solid #b9c6da; }
+[data-theme="light"] .stat.warn { border-top-color: var(--red); }
+[data-theme="light"] .stat.today { border-top-color: #fca311; }
+[data-theme="light"] .stat.week { border-top-color: var(--blue); }
