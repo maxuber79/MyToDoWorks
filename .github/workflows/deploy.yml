@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Solo main publica, también si el workflow se lanza a mano
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
