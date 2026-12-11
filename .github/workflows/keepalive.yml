@@ -1,0 +1,22 @@
+name: Mantener activo Supabase
+
+# El plan gratis pausa los proyectos tras 7 días sin actividad.
+# Esta consulta (pública, solo lectura y sin datos) la evita.
+on:
+  schedule:
+    - cron: "0 12 * * 1,4"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar la API de Supabase
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://riqeoiukyogobhaxxtde.supabase.co/auth/v1/settings" \
+            -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpcWVvaXVreW9nb2JoYXh4dGRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjUzMjgsImV4cCI6MjExMTU0MTMyOH0.9Z52uR3ghseHf7s3QgvTupf24H3AHfNdi9S58T0ZaF0")
+          echo "HTTP $code"
+          test "$code" = "200"

@@ -409,6 +409,57 @@ $("signup").onclick = async () => {
 };
 $("logout").onclick = async () => { $("settings").close(); await sb.auth.signOut(); };
 
+// ---------- recuperar y cambiar contraseña ----------
+$("forgot").onclick = async () => {
+  const m = $("loginMsg");
+  const email = $("email").value.trim();
+  if (!email) { m.className = "msg"; m.textContent = "Escribe tu correo arriba y vuelve a pulsar el enlace."; return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  m.className = "msg" + (error ? "" : " ok");
+  m.textContent = error ? error.message : "Si el correo existe, te enviamos un enlace para crear una nueva contraseña.";
+};
+
+function openPwDialog() {
+  $("pwForm").reset();
+  $("pwMsg").textContent = "";
+  $("pwDlg").showModal();
+  $("newPw").focus();
+}
+$("changePw").onclick = () => { $("settings").close(); openPwDialog(); };
+$("pwClose").onclick = $("pwCancel").onclick = () => $("pwDlg").close();
+$("pwForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const m = $("pwMsg");
+  if ($("newPw").value !== $("newPw2").value) { m.className = "msg"; m.textContent = "Las contraseñas no coinciden."; return; }
+  const { error } = await sb.auth.updateUser({ password: $("newPw").value });
+  if (error) { m.className = "msg"; m.textContent = error.message; return; }
+  $("pwDlg").close();
+  toast("Contraseña actualizada");
+};
+
+// ---------- respaldo ----------
+async function exportTasks() {
+  const { data, error } = await sb.from("tasks").select("*").order("due_at").limit(5000);
+  if (error) return toast(error.message);
+  const payload = { exported_at: new Date().toISOString(), count: data.length, tasks: data };
+  const name = `mytodoworks-${new Date().toISOString().slice(0, 10)}.json`;
+  const file = new File([JSON.stringify(payload, null, 2)], name, { type: "application/json" });
+  // En el teléfono se abre la hoja de compartir (Guardar en Archivos, AirDrop, etc.)
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return toast("Respaldo listo"); }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`Respaldo descargado (${data.length} tareas)`);
+}
+$("exportBtn").onclick = exportTasks;
+
 // ---------- ajustes ----------
 $("settingsBtn").onclick = () => { refreshPushBtn(); $("settings").showModal(); };
 $("settingsClose").onclick = () => $("settings").close();
@@ -421,7 +472,11 @@ $("nameForm").onsubmit = async (e) => {
   toast("Nombre guardado");
 };
 
-sb.auth.onAuthStateChange((_e, session) => show(session));
+sb.auth.onAuthStateChange((event, session) => {
+  show(session);
+  // El enlace del correo de recuperación abre la app con una sesión temporal
+  if (event === "PASSWORD_RECOVERY") openPwDialog();
+});
 sb.auth.getSession().then(({ data }) => show(data.session));
 
 // Refresco automático: cada minuto y al volver a la pestaña

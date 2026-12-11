@@ -32,6 +32,7 @@
       <button class="btn" type="button" id="signup">Crear cuenta</button>
     </div>
     <div id="loginMsg" class="msg"></div>
+    <button class="linkbtn" type="button" id="forgot">¿Olvidaste tu contraseña?</button>
     <div class="theme-switch" role="radiogroup" aria-label="Cambiar tema">
       <button class="theme-btn" data-theme="monokai" type="button" role="radio" aria-checked="false" title="Tema Monokai"><i class="bi bi-moon-stars-fill"></i><span>Monokai</span></button>
       <button class="theme-btn" data-theme="amber" type="button" role="radio" aria-checked="false" title="Tema Ámbar"><i class="bi bi-sunset-fill"></i><span>Ámbar</span></button>
@@ -156,9 +157,34 @@
       <button class="btn" id="pushBtn" type="button"><i class="bi bi-bell"></i><span id="pushLabel">Activar avisos</span></button>
     </div>
 
+    <div class="set-row">
+      <div class="set-title">Cuenta y respaldo</div>
+      <button class="btn" id="changePw" type="button"><i class="bi bi-key"></i><span>Cambiar contraseña</span></button>
+      <button class="btn" id="exportBtn" type="button"><i class="bi bi-download"></i><span>Exportar mis tareas (respaldo)</span></button>
+    </div>
+
     <button class="btn btn-danger" id="logout" type="button"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</button>
     <div class="set-foot" id="userEmail"></div>
   </div>
+</dialog>
+
+<!-- Nueva contraseña -->
+<dialog id="pwDlg">
+  <form id="pwForm" method="dialog">
+    <div class="dlg-head">
+      <span>Nueva contraseña</span>
+      <button class="btn icon-btn" type="button" id="pwClose" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="dlg-body">
+      <label>Nueva contraseña<input id="newPw" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label>Repetir contraseña<input id="newPw2" type="password" minlength="8" autocomplete="new-password" required></label>
+      <div id="pwMsg" class="msg"></div>
+      <div class="dlg-foot">
+        <button class="btn btn-ghost" type="button" id="pwCancel">Cancelar</button>
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+      </div>
+    </div>
+  </form>
 </dialog>
 
 <div id="toast" class="toast" role="status"></div>

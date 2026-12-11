@@ -262,3 +262,6 @@ dialog.sheet { margin: auto; }
 .btn-danger { color: var(--red); border-color: var(--red); background: transparent; justify-content: center; }
 .btn-danger:hover { background: rgba(198, 42, 82, 0.12); }
 .set-foot { text-align: center; color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+
+.linkbtn { background: none; border: 0; color: var(--accent-text); text-decoration: underline; padding: 0.25rem; justify-self: center; font-size: 0.875rem; }
+.linkbtn:hover { opacity: 0.8; }

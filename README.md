@@ -44,11 +44,11 @@ Hecho:
 - [x] Datos protegidos por usuario (RLS) y función de avisos protegida con secreto
 
 Pendiente para cerrar el MVP 1 con seguridad:
-- [ ] **Cerrar el registro público** (Supabase → Authentication → Providers → Email → *Allow new users to sign up*). Hoy cualquiera con la URL puede crear una cuenta.
-- [ ] Configurar el **Site URL** y las Redirect URLs de Supabase con la URL de GitHub Pages.
-- [ ] Flujo de **recuperar contraseña**.
+- [x] **Cerrar el registro público** (Supabase → Authentication → Providers → Email → *Allow new users to sign up*). Hoy cualquiera con la URL puede crear una cuenta.
+- [x] Configurar el **Site URL** y las Redirect URLs de Supabase con la URL de GitHub Pages.
+- [x] Flujo de **recuperar contraseña** (enlace en el login y «Cambiar contraseña» en Ajustes).
 - [ ] Clave de Resend con permiso solo de envío.
-- [ ] Evitar la pausa del proyecto gratis (chequeo semanal) y guardar un respaldo/exportación de las tareas.
+- [x] Chequeo semanal contra la pausa del proyecto gratis (`keepalive.yml`) y exportación de tareas en Ajustes.
 - [ ] Guardar en un gestor de contraseñas la clave de la base de datos y los secretos de `.env.local`.
 
 ## MVP 2 (ideas)
