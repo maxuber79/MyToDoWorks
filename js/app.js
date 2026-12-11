@@ -106,17 +106,28 @@ async function load() {
 function render() {
   const now = new Date();
   const today0 = startOfDay(now);
-  const weekEnd = new Date(today0.getTime() + 7 * DAY);
+  const tomorrow0 = new Date(today0); tomorrow0.setDate(tomorrow0.getDate() + 1);
+  const weekEnd = new Date(today0); weekEnd.setDate(weekEnd.getDate() + 7);
   const late = tasks.filter((t) => new Date(t.due_at) < today0);
 
   $("sLate").textContent = late.length;
   $("sToday").textContent = tasks.filter((t) => { const d = new Date(t.due_at); return d >= today0 && d < new Date(today0.getTime() + DAY); }).length;
-  $("sWeek").textContent = tasks.filter((t) => { const d = new Date(t.due_at); return d >= today0 && d < weekEnd; }).length;
+  $("sWeek").textContent = tasks.filter((t) => { const d = new Date(t.due_at); return d >= tomorrow0 && d < weekEnd; }).length;
 
   if (filter === "done") return renderDone();
 
-  const limit = { today: today0.getTime() + DAY, week: weekEnd.getTime(), year: new Date(today0).setFullYear(today0.getFullYear() + 1), all: Infinity }[filter];
-  const visible = tasks.filter((t) => new Date(t.due_at).getTime() < limit);
+  // Cada pestaña muestra su propio tramo (sin repetir las otras); las atrasadas van siempre arriba
+  const yearEnd = new Date(today0); yearEnd.setFullYear(today0.getFullYear() + 1);
+  const range = {
+    today: [today0, tomorrow0],
+    week: [tomorrow0, weekEnd],
+    year: [weekEnd, yearEnd],
+    all: [today0, new Date(8.64e15)],
+  }[filter];
+  const visible = tasks.filter((t) => {
+    const d = new Date(t.due_at);
+    return d < today0 || (d >= range[0] && d < range[1]);
+  });
 
   const list = $("list");
   list.replaceChildren();
