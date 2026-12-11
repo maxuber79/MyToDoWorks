@@ -26,16 +26,17 @@
     <p>Que nada se te olvide.</p>
     <label>Correo<input id="email" type="email" autocomplete="email" required></label>
     <label>Contraseña<input id="password" type="password" autocomplete="current-password" minlength="6" required></label>
+    <label>Tu nombre (solo al crear cuenta)<input id="signupName" maxlength="40" autocomplete="given-name"></label>
     <div class="login-actions">
       <button class="btn btn-primary" type="submit"><i class="bi bi-box-arrow-in-right"></i> Entrar</button>
       <button class="btn" type="button" id="signup">Crear cuenta</button>
     </div>
     <div id="loginMsg" class="msg"></div>
     <div class="theme-switch" role="radiogroup" aria-label="Cambiar tema">
-  <button class="theme-btn" data-theme="monokai" type="button" role="radio" aria-checked="false" title="Tema Monokai"><i class="bi bi-moon-stars-fill"></i><span>Monokai</span></button>
-  <button class="theme-btn" data-theme="amber" type="button" role="radio" aria-checked="false" title="Tema Ámbar"><i class="bi bi-sunset-fill"></i><span>Ámbar</span></button>
-  <button class="theme-btn" data-theme="light" type="button" role="radio" aria-checked="false" title="Tema Claro"><i class="bi bi-sun-fill"></i><span>Claro</span></button>
-</div>
+      <button class="theme-btn" data-theme="monokai" type="button" role="radio" aria-checked="false" title="Tema Monokai"><i class="bi bi-moon-stars-fill"></i><span>Monokai</span></button>
+      <button class="theme-btn" data-theme="amber" type="button" role="radio" aria-checked="false" title="Tema Ámbar"><i class="bi bi-sunset-fill"></i><span>Ámbar</span></button>
+      <button class="theme-btn" data-theme="light" type="button" role="radio" aria-checked="false" title="Tema Claro"><i class="bi bi-sun-fill"></i><span>Claro</span></button>
+    </div>
   </form>
 </main>
 
@@ -43,21 +44,13 @@
 <div id="app" class="wrap hidden">
   <header class="topbar">
     <div class="brand"><i class="bi bi-bell-fill"></i><span>MyTo<b>Do</b>Works</span></div>
-    <div class="user">
-      <div class="theme-switch" role="radiogroup" aria-label="Cambiar tema">
-  <button class="theme-btn" data-theme="monokai" type="button" role="radio" aria-checked="false" title="Tema Monokai"><i class="bi bi-moon-stars-fill"></i><span>Monokai</span></button>
-  <button class="theme-btn" data-theme="amber" type="button" role="radio" aria-checked="false" title="Tema Ámbar"><i class="bi bi-sunset-fill"></i><span>Ámbar</span></button>
-  <button class="theme-btn" data-theme="light" type="button" role="radio" aria-checked="false" title="Tema Claro"><i class="bi bi-sun-fill"></i><span>Claro</span></button>
-</div>
-      <span id="userEmail"></span>
-      <div class="size-switch" role="group" aria-label="Tamaño del texto">
-        <button class="size-btn" id="sizeDown" type="button" title="Texto e iconos más pequeños" aria-label="Texto más pequeño"><span>A</span><i class="bi bi-dash-lg"></i></button>
-        <button class="size-btn" id="sizeUp" type="button" title="Texto e iconos más grandes" aria-label="Texto más grande"><span>A</span><i class="bi bi-plus-lg"></i></button>
-      </div>
-      <button class="btn icon-btn" id="pushBtn" title="Activar avisos en este dispositivo"><i class="bi bi-bell"></i></button>
-      <button class="btn icon-btn" id="logout" title="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button>
-    </div>
+    <button class="btn" id="settingsBtn" type="button" aria-label="Ajustes"><i class="bi bi-gear-fill"></i><span>Ajustes</span></button>
   </header>
+
+  <section class="hello">
+    <h1 id="helloTitle">Hola</h1>
+    <p>¿Qué vamos a hacer hoy?</p>
+  </section>
 
   <section class="stats">
     <div class="stat warn"><small><i class="bi bi-exclamation-triangle"></i> Atrasadas</small><strong id="sLate">0</strong></div>
@@ -70,6 +63,7 @@
     <button data-f="week">Semana</button>
     <button data-f="year">Año</button>
     <button data-f="all">Todas</button>
+    <button data-f="done"><i class="bi bi-check2-all"></i> Hechas</button>
   </nav>
 
   <section id="list"></section>
@@ -122,6 +116,49 @@
       </div>
     </div>
   </form>
+</dialog>
+
+<!-- Ajustes -->
+<dialog id="settings" class="sheet">
+  <div class="dlg-head">
+    <span>Ajustes</span>
+    <button class="btn icon-btn" type="button" id="settingsClose" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <div class="dlg-body">
+    <div class="set-row">
+      <div class="set-title">Tu nombre</div>
+      <form id="nameForm" class="inline-form">
+        <input id="nameInput" maxlength="40" placeholder="¿Cómo te llamo?" autocomplete="given-name">
+        <button class="btn btn-primary" type="submit">Guardar</button>
+      </form>
+    </div>
+
+    <div class="set-row">
+      <div class="set-title">Tema</div>
+      <div class="theme-switch" role="radiogroup" aria-label="Cambiar tema">
+        <button class="theme-btn" data-theme="monokai" type="button" role="radio" aria-checked="false" title="Tema Monokai"><i class="bi bi-moon-stars-fill"></i><span>Monokai</span></button>
+        <button class="theme-btn" data-theme="amber" type="button" role="radio" aria-checked="false" title="Tema Ámbar"><i class="bi bi-sunset-fill"></i><span>Ámbar</span></button>
+        <button class="theme-btn" data-theme="light" type="button" role="radio" aria-checked="false" title="Tema Claro"><i class="bi bi-sun-fill"></i><span>Claro</span></button>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div class="set-title">Tamaño de texto e iconos</div>
+      <div class="size-row">
+        <button class="btn" id="sizeDown" type="button" aria-label="Texto más pequeño"><span>A</span><i class="bi bi-dash-lg"></i></button>
+        <strong id="sizeLabel">Normal</strong>
+        <button class="btn" id="sizeUp" type="button" aria-label="Texto más grande"><span>A</span><i class="bi bi-plus-lg"></i></button>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div class="set-title">Avisos en este dispositivo</div>
+      <button class="btn" id="pushBtn" type="button"><i class="bi bi-bell"></i><span id="pushLabel">Activar avisos</span></button>
+    </div>
+
+    <button class="btn btn-danger" id="logout" type="button"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</button>
+    <div class="set-foot" id="userEmail"></div>
+  </div>
 </dialog>
 
 <div id="toast" class="toast" role="status"></div>

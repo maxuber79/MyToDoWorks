@@ -5,6 +5,7 @@ const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (id) => document.getElementById(id);
 
 let tasks = [];
+let doneTasks = [];
 let filter = "today";
 let editingId = null;
 
@@ -64,9 +65,13 @@ function toast(msg) {
 
 // ---------- datos ----------
 async function load() {
-  const { data, error } = await sb.from("tasks").select("*").eq("done", false).order("due_at").limit(500);
-  if (error) return toast(error.message);
-  tasks = data;
+  const [p, d] = await Promise.all([
+    sb.from("tasks").select("*").eq("done", false).order("due_at").limit(500),
+    sb.from("tasks").select("*").eq("done", true).order("completed_at", { ascending: false, nullsFirst: false }).limit(100),
+  ]);
+  if (p.error) return toast(p.error.message);
+  tasks = p.data;
+  doneTasks = d.error ? [] : d.data;
   render();
 }
 
@@ -79,6 +84,8 @@ function render() {
   $("sLate").textContent = late.length;
   $("sToday").textContent = tasks.filter((t) => { const d = new Date(t.due_at); return d >= today0 && d < new Date(today0.getTime() + DAY); }).length;
   $("sWeek").textContent = tasks.filter((t) => { const d = new Date(t.due_at); return d >= today0 && d < weekEnd; }).length;
+
+  if (filter === "done") return renderDone();
 
   const limit = { today: today0.getTime() + DAY, week: weekEnd.getTime(), year: new Date(today0).setFullYear(today0.getFullYear() + 1), all: Infinity }[filter];
   const visible = tasks.filter((t) => new Date(t.due_at).getTime() < limit);
@@ -147,12 +154,78 @@ async function complete(t, row) {
   row.classList.remove("s-alert", "s-warning", "s-info");
   row.classList.add("s-success", "leaving");
   const patch = t.recurrence === "none"
-    ? { done: true }
+    ? { done: true, completed_at: new Date().toISOString() }
     : { due_at: nextDue(t.due_at, t.recurrence), last_notified_at: null };
   const { error } = await sb.from("tasks").update(patch).eq("id", t.id);
   if (error) { row.classList.remove("leaving"); return toast(error.message); }
   toast(t.recurrence === "none" ? "Tarea completada" : "Completada · reprogramada");
   setTimeout(load, 220);
+}
+
+// ---------- tareas completadas ----------
+function renderDone() {
+  const list = $("list");
+  list.replaceChildren();
+  if (!doneTasks.length) {
+    const e = el("div", "empty");
+    e.append(icon("inbox"), el("div", null, "Aún no hay tareas completadas."));
+    list.append(e);
+    return;
+  }
+  const bar = el("div", "donebar");
+  bar.append(el("span", null, `${doneTasks.length} completada${doneTasks.length === 1 ? "" : "s"}`));
+  const clear = el("button", "btn");
+  clear.append(icon("trash3"), document.createTextNode("Vaciar completadas"));
+  clear.onclick = clearDone;
+  bar.append(clear);
+  list.append(bar);
+  doneTasks.forEach((t) => list.append(doneCard(t)));
+}
+
+function doneCard(t) {
+  const row = el("article", "task s-success done");
+  const check = el("button", "check checked");
+  check.title = "Volver a pendiente";
+  check.append(icon("check-lg"));
+  check.onclick = () => restore(t);
+
+  const body = el("div", "task-body");
+  body.append(el("div", "task-title", t.title));
+  if (t.notes) body.append(el("div", "task-notes", t.notes));
+  const meta = el("div", "meta");
+  const when = el("span", "ok");
+  const at = t.completed_at
+    ? new Date(t.completed_at).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+    : "";
+  when.append(icon("check2-circle"), document.createTextNode(`Completada ${at}`.trim()));
+  meta.append(when);
+  body.append(meta);
+
+  const actions = el("div", "actions");
+  const undo = el("button", "btn icon-btn"); undo.title = "Volver a pendiente"; undo.append(icon("arrow-counterclockwise")); undo.onclick = () => restore(t);
+  const del = el("button", "btn icon-btn danger"); del.title = "Eliminar definitivamente"; del.append(icon("trash3")); del.onclick = () => remove(t);
+  actions.append(undo, del);
+
+  row.append(check, body, actions);
+  return row;
+}
+
+async function restore(t) {
+  // last_notified_at = ahora: no reenvía avisos de momentos que ya pasaron
+  const { error } = await sb.from("tasks")
+    .update({ done: false, completed_at: null, last_notified_at: new Date().toISOString() })
+    .eq("id", t.id);
+  if (error) return toast(error.message);
+  toast("Tarea restaurada");
+  load();
+}
+
+async function clearDone() {
+  if (!confirm(`¿Eliminar definitivamente las ${doneTasks.length} tareas completadas? No se puede deshacer.`)) return;
+  const { error } = await sb.from("tasks").delete().eq("done", true);
+  if (error) return toast(error.message);
+  toast("Completadas eliminadas");
+  load();
 }
 
 async function remove(t) {
@@ -206,10 +279,10 @@ $("taskForm").onsubmit = async (e) => {
 
 // ---------- filtros ----------
 $("filters").onclick = (e) => {
-  const f = e.target.dataset.f;
-  if (!f) return;
-  filter = f;
-  document.querySelectorAll("#filters button").forEach((b) => b.classList.toggle("active", b.dataset.f === f));
+  const btn = e.target.closest("button[data-f]");
+  if (!btn) return;
+  filter = btn.dataset.f;
+  document.querySelectorAll("#filters button").forEach((b) => b.classList.toggle("active", b === btn));
   render();
 };
 
@@ -226,6 +299,7 @@ function applySize(i, announce) {
   document.documentElement.style.setProperty("--ui", SIZES[sizeIdx]);
   $("sizeDown").disabled = sizeIdx === 0;
   $("sizeUp").disabled = sizeIdx === SIZES.length - 1;
+  $("sizeLabel").textContent = SIZE_NAMES[sizeIdx];
   if (announce) {
     try { localStorage.setItem("mtdw-size", sizeIdx); } catch {}
     toast("Tamaño: " + SIZE_NAMES[sizeIdx]);
@@ -263,9 +337,9 @@ async function refreshPushBtn() {
   const sub = await currentSub();
   const on = !!sub && Notification.permission === "granted";
   const b = $("pushBtn");
-  b.firstElementChild.className = on ? "bi bi-bell-fill" : "bi bi-bell";
-  b.style.color = on ? "var(--accent-text)" : "";
-  b.title = on ? "Avisos activados en este dispositivo (clic para desactivar)" : "Activar avisos en este dispositivo";
+  b.querySelector("i").className = on ? "bi bi-bell-fill" : "bi bi-bell";
+  $("pushLabel").textContent = on ? "Avisos activados (tocar para desactivar)" : "Activar avisos";
+  b.classList.toggle("on", on);
 }
 async function togglePush() {
   if (!pushSupported) {
@@ -298,10 +372,22 @@ $("pushBtn").onclick = togglePush;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(refreshPushBtn).catch(() => {});
 
 // ---------- sesión ----------
+function setGreeting(user) {
+  const name = (user?.user_metadata?.name || "").trim();
+  $("helloTitle").textContent = name ? `Hola, ${name}` : "Hola";
+  $("nameInput").value = name;
+  $("userEmail").textContent = user?.email ?? "";
+}
+
 function show(session) {
   $("login").classList.toggle("hidden", !!session);
   $("app").classList.toggle("hidden", !session);
-  if (session) { $("userEmail").textContent = session.user.email; load(); }
+  if (session) {
+    setGreeting(session.user);
+    load();
+    // El nombre pudo cambiarse desde otro dispositivo: se pide fresco al servidor
+    sb.auth.getUser().then(({ data }) => data?.user && setGreeting(data.user));
+  }
 }
 
 $("loginForm").onsubmit = async (e) => {
@@ -312,18 +398,34 @@ $("loginForm").onsubmit = async (e) => {
   m.textContent = error ? error.message : "";
 };
 $("signup").onclick = async () => {
-  const { error } = await sb.auth.signUp({ email: $("email").value, password: $("password").value });
+  const { error } = await sb.auth.signUp({
+    email: $("email").value,
+    password: $("password").value,
+    options: { data: { name: $("signupName").value.trim() } },
+  });
   const m = $("loginMsg");
   m.className = "msg" + (error ? "" : " ok");
   m.textContent = error ? error.message : "Revisa tu correo para confirmar la cuenta.";
 };
-$("logout").onclick = () => sb.auth.signOut();
+$("logout").onclick = async () => { $("settings").close(); await sb.auth.signOut(); };
+
+// ---------- ajustes ----------
+$("settingsBtn").onclick = () => { refreshPushBtn(); $("settings").showModal(); };
+$("settingsClose").onclick = () => $("settings").close();
+$("settings").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$("nameForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const { data, error } = await sb.auth.updateUser({ data: { name: $("nameInput").value.trim() } });
+  if (error) return toast(error.message);
+  setGreeting(data.user);
+  toast("Nombre guardado");
+};
 
 sb.auth.onAuthStateChange((_e, session) => show(session));
 sb.auth.getSession().then(({ data }) => show(data.session));
 
 // Refresco automático: cada minuto y al volver a la pestaña
-setInterval(() => { if (!$("app").classList.contains("hidden") && !$("dlg").open) load(); }, 60_000);
+setInterval(() => { if (!$("app").classList.contains("hidden") && !$("dlg").open && !$("settings").open) load(); }, 60_000);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && !$("app").classList.contains("hidden")) load();
 });

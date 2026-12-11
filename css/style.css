@@ -218,3 +218,47 @@ textarea { resize: vertical; min-height: 4rem; }
 .size-btn:hover:not(:disabled) { background: var(--surface-3); }
 .size-btn:disabled { opacity: .35; cursor: default; }
 .size-btn i { font-size: 0.75rem; }
+
+/* ---- Encabezado, saludo y botones visibles ---- */
+.topbar { flex-wrap: nowrap; }
+.btn { min-height: 2.5rem; }
+#settingsBtn { background: var(--surface); border-color: var(--line); font-weight: 600; }
+.hello h1 { margin: 0; font-family: var(--mono); font-size: 1.6rem; line-height: 1.25; overflow-wrap: anywhere; }
+.hello p { margin: 0.25rem 0 1.25rem; color: var(--muted); }
+.task .icon-btn { border-color: var(--line); background: var(--surface-2); color: var(--text); margin-left: 0.25rem; }
+.task .icon-btn:hover { background: var(--surface-3); }
+.task .icon-btn.danger { color: var(--red); }
+
+/* Pestañas: permiten varias filas con textos grandes */
+.tabs { flex-wrap: wrap; }
+.tabs button { white-space: nowrap; }
+.tabs button i { margin-right: 0.25rem; }
+
+/* Vista de completadas */
+.donebar { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin: 0.25rem 0 0.75rem; color: var(--muted); font-size: 0.85rem; }
+.task.done .task-title { text-decoration: line-through; color: var(--muted); }
+.task.done .task-notes { text-decoration: line-through; }
+.check.checked { background: var(--green); border-color: var(--green); color: #fff; }
+.meta .ok { color: var(--green); }
+
+/* Hoja de ajustes (abajo en móvil, centrada en escritorio) */
+dialog.sheet { margin: auto; }
+@media (max-width: 560px) {
+  dialog.sheet { margin: auto 0 0; width: 100%; max-width: 100%; border-radius: 1.25rem 1.25rem 0 0; max-height: 92vh; overflow-y: auto; }
+}
+.set-row { display: grid; gap: 0.5rem; }
+.set-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+.inline-form { display: flex; gap: 0.5rem; }
+.inline-form input { flex: 1; min-width: 0; }
+.size-row { display: flex; align-items: center; gap: 0.75rem; }
+.size-row strong { flex: 1; text-align: center; }
+.size-row .btn { min-width: 4.5rem; justify-content: center; font-weight: 700; }
+.size-row .btn:disabled { opacity: 0.35; cursor: default; }
+.sheet .theme-switch { justify-self: start; }
+.sheet .theme-btn { padding: 0.5rem 0.75rem; }
+.sheet .theme-btn span { display: inline; }
+#pushBtn { justify-content: flex-start; }
+#pushBtn.on { border-color: var(--green); color: var(--green); }
+.btn-danger { color: var(--red); border-color: var(--red); background: transparent; justify-content: center; }
+.btn-danger:hover { background: rgba(198, 42, 82, 0.12); }
+.set-foot { text-align: center; color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
