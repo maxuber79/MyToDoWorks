@@ -66,8 +66,8 @@
   --accent-rgb: 20, 33, 61;
   --accent-ink: #ffffff;
   --accent-text: #a86400;
-  --card-shadow: 0 6px 20px rgba(252, 163, 17, .42);
-  --card-shadow-hover: 0 10px 30px rgba(252, 163, 17, .60);
+  --card-shadow: none;
+  --card-shadow-hover: none;
   --orange: #b45309;
   --red: #c62a52;
   --green: #15803d;
