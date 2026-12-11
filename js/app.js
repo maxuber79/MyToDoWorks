@@ -213,6 +213,28 @@ $("filters").onclick = (e) => {
   render();
 };
 
+// ---------- tamaño de texto e iconos ----------
+const SIZES = [0.9, 1, 1.15, 1.3, 1.5];
+const SIZE_NAMES = ["Pequeño", "Normal", "Grande", "Muy grande", "Extra grande"];
+let sizeIdx = 1;
+try {
+  const s = localStorage.getItem("mtdw-size");
+  sizeIdx = s !== null ? +s : matchMedia("(max-width: 600px)").matches ? 2 : 1;
+} catch {}
+function applySize(i, announce) {
+  sizeIdx = Math.max(0, Math.min(SIZES.length - 1, i));
+  document.documentElement.style.setProperty("--ui", SIZES[sizeIdx]);
+  $("sizeDown").disabled = sizeIdx === 0;
+  $("sizeUp").disabled = sizeIdx === SIZES.length - 1;
+  if (announce) {
+    try { localStorage.setItem("mtdw-size", sizeIdx); } catch {}
+    toast("Tamaño: " + SIZE_NAMES[sizeIdx]);
+  }
+}
+$("sizeDown").onclick = () => applySize(sizeIdx - 1, true);
+$("sizeUp").onclick = () => applySize(sizeIdx + 1, true);
+applySize(sizeIdx, false);
+
 // ---------- tema ----------
 const THEME_COLOR = { monokai: "#272822", amber: "#1c1814", light: "#f1f5f9" };
 function applyTheme(theme, save) {

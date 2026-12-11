@@ -11,6 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ToDoWorks">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script>try{var s=localStorage.getItem("mtdw-size");var i=s!==null?+s:(matchMedia("(max-width: 600px)").matches?2:1);document.documentElement.style.setProperty("--ui",[0.9,1,1.15,1.3,1.5][i]||1)}catch(e){}</script>
   <script>try{var t=localStorage.getItem("mtdw-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"monokai");document.documentElement.dataset.theme=t}catch(e){}</script>
   <title>MyToDoWorks</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -49,6 +50,10 @@
   <button class="theme-btn" data-theme="light" type="button" role="radio" aria-checked="false" title="Tema Claro"><i class="bi bi-sun-fill"></i><span>Claro</span></button>
 </div>
       <span id="userEmail"></span>
+      <div class="size-switch" role="group" aria-label="Tamaño del texto">
+        <button class="size-btn" id="sizeDown" type="button" title="Texto e iconos más pequeños" aria-label="Texto más pequeño"><span>A</span><i class="bi bi-dash-lg"></i></button>
+        <button class="size-btn" id="sizeUp" type="button" title="Texto e iconos más grandes" aria-label="Texto más grande"><span>A</span><i class="bi bi-plus-lg"></i></button>
+      </div>
       <button class="btn icon-btn" id="pushBtn" title="Activar avisos en este dispositivo"><i class="bi bi-bell"></i></button>
       <button class="btn icon-btn" id="logout" title="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button>
     </div>
