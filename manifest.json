@@ -1,0 +1,15 @@
+{
+  "name": "MyToDoWorks",
+  "short_name": "ToDoWorks",
+  "description": "Tus tareas y avisos, para que nada se te olvide.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#272822",
+  "theme_color": "#272822",
+  "lang": "es",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

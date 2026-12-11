@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (id) => document.getElementById(id);
@@ -227,6 +227,53 @@ function applyTheme(theme, save) {
 }
 document.querySelectorAll(".theme-btn").forEach((b) => (b.onclick = () => applyTheme(b.dataset.theme, true)));
 applyTheme(document.documentElement.dataset.theme, false);
+
+// ---------- notificaciones push ----------
+const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const b64ToBytes = (s) => Uint8Array.from(atob((s + "=".repeat((4 - (s.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+async function currentSub() {
+  if (!pushSupported) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+async function refreshPushBtn() {
+  const sub = await currentSub();
+  const on = !!sub && Notification.permission === "granted";
+  const b = $("pushBtn");
+  b.firstElementChild.className = on ? "bi bi-bell-fill" : "bi bi-bell";
+  b.style.color = on ? "var(--accent-text)" : "";
+  b.title = on ? "Avisos activados en este dispositivo (clic para desactivar)" : "Activar avisos en este dispositivo";
+}
+async function togglePush() {
+  if (!pushSupported) {
+    return toast("En iPhone: Compartir → Agregar a pantalla de inicio, y abre la app desde su icono.");
+  }
+  try {
+    const existing = await currentSub();
+    if (existing) {
+      await sb.from("push_subscriptions").delete().eq("endpoint", existing.endpoint);
+      await existing.unsubscribe();
+      toast("Avisos desactivados en este dispositivo");
+    } else {
+      if ((await Notification.requestPermission()) !== "granted") return toast("Permiso de notificaciones denegado");
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) });
+      const { data: { user } } = await sb.auth.getUser();
+      const { error } = await sb.from("push_subscriptions").upsert(
+        { user_id: user.id, subscription: sub.toJSON() },
+        { onConflict: "user_id,endpoint", ignoreDuplicates: true }
+      );
+      if (error) throw error;
+      toast("Avisos activados en este dispositivo");
+    }
+  } catch (err) {
+    toast("No se pudo cambiar: " + (err.message || err));
+  }
+  refreshPushBtn();
+}
+$("pushBtn").onclick = togglePush;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(refreshPushBtn).catch(() => {});
 
 // ---------- sesión ----------
 function show(session) {

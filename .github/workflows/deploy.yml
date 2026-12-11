@@ -28,8 +28,8 @@ jobs:
       - name: Preparar sitio
         run: |
           mkdir _site
-          cp index.html _site/
-          cp -r css js _site/
+          cp index.html manifest.json sw.js _site/
+          cp -r css js icons _site/
 
       - uses: actions/upload-pages-artifact@v4
         with:

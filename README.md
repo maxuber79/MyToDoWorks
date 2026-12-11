@@ -2,6 +2,18 @@
 
 App personal de tareas (diarias, semanales, anuales) con avisos por correo y push.
 
+## 🔗 Acceso
+
+**https://maxuber79.github.io/MyToDoWorks/**
+
+### Instalar en el iPhone (necesario para recibir notificaciones push)
+1. Abrir el enlace en **Safari**.
+2. Tocar **Compartir** → **Agregar a pantalla de inicio**.
+3. Abrir la app desde su **icono** (no desde Safari) e iniciar sesión.
+4. Tocar la campana 🔔 de la parte superior para **activar los avisos** y aceptar el permiso.
+
+En escritorio (Chrome/Edge) basta abrir el enlace y pulsar la campana. Los avisos por correo funcionan siempre, sin instalar nada.
+
 Stack: HTML + JS (módulos ES) + Bootstrap 5 · Supabase (Postgres + Auth + Edge Functions) · GitHub Pages.
 
 ## Puesta en marcha

@@ -1,6 +1,7 @@
-// Revisa tareas pendientes y envía recordatorios por correo (Resend).
+// Revisa tareas pendientes y envía recordatorios por correo (Resend) y push (Web Push).
 // Lo invoca pg_cron cada minuto con la cabecera x-cron-secret.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import webpush from "npm:web-push@3.6.7";
 
 const sb = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -10,6 +11,29 @@ const RESEND_KEY = Deno.env.get("RESEND_API_KEY")!;
 const CRON_SECRET = Deno.env.get("CRON_SECRET")!;
 const FROM = Deno.env.get("MAIL_FROM") ?? "MyToDoWorks <onboarding@resend.dev>";
 const DAY = 86_400_000;
+
+webpush.setVapidDetails(
+  Deno.env.get("VAPID_SUBJECT")!,
+  Deno.env.get("VAPID_PUBLIC_KEY")!,
+  Deno.env.get("VAPID_PRIVATE_KEY")!,
+);
+
+async function sendPush(userId: string, payload: unknown): Promise<boolean> {
+  const { data: subs } = await sb.from("push_subscriptions").select("id, subscription").eq("user_id", userId);
+  let ok = false;
+  for (const s of subs ?? []) {
+    try {
+      await webpush.sendNotification(s.subscription, JSON.stringify(payload), { TTL: 3600, urgency: "high" });
+      ok = true;
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      console.error("push error", code, (e as Error).message);
+      // Suscripción caducada o revocada: se elimina
+      if (code === 404 || code === 410) await sb.from("push_subscriptions").delete().eq("id", s.id);
+    }
+  }
+  return ok;
+}
 
 Deno.serve(async (req) => {
   if (req.headers.get("x-cron-secret") !== CRON_SECRET) {
@@ -35,27 +59,34 @@ Deno.serve(async (req) => {
     const pending = triggers.some((tr) => tr <= now && tr > last);
     if (!pending) continue;
 
-    const { data: u } = await sb.auth.admin.getUserById(t.user_id);
-    const to = u?.user?.email;
-    if (!to) continue;
-
     const mins = Math.round((due - now) / 60_000);
     const when = mins > 0 ? `vence en ${mins >= 60 ? Math.round(mins / 60) + " h" : mins + " min"}` : "ya venció";
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: FROM,
-        to,
-        subject: `⏰ ${t.title} (${when})`,
-        text: `${t.title}\n${when}\nVence: ${new Date(t.due_at).toLocaleString("es-CL", { timeZone: "America/Santiago" })}\n\n${t.notes ?? ""}`,
-      }),
-    });
-    if (res.ok) {
+    let delivered = false;
+
+    // Push
+    if (await sendPush(t.user_id, { title: `⏰ ${t.title}`, body: when, tag: t.id, url: "./" })) delivered = true;
+
+    // Correo
+    const { data: u } = await sb.auth.admin.getUserById(t.user_id);
+    const to = u?.user?.email;
+    if (to) {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: FROM,
+          to,
+          subject: `⏰ ${t.title} (${when})`,
+          text: `${t.title}\n${when}\nVence: ${new Date(t.due_at).toLocaleString("es-CL", { timeZone: "America/Santiago" })}\n\n${t.notes ?? ""}`,
+        }),
+      });
+      if (res.ok) delivered = true;
+      else console.error("Resend error", res.status, await res.text());
+    }
+
+    if (delivered) {
       await sb.from("tasks").update({ last_notified_at: new Date(now).toISOString() }).eq("id", t.id);
       sent++;
-    } else {
-      console.error("Resend error", res.status, await res.text());
     }
   }
   return Response.json({ checked: tasks?.length ?? 0, sent });
