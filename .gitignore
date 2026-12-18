@@ -2,4 +2,6 @@
 .env
 supabase/.temp/
 node_modules/
-.claude/
+# .claude/ es local, salvo los comandos de sesión compartidos
+.claude/*
+!.claude/commands/
